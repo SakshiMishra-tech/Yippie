@@ -727,27 +727,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           setActiveConversationId(convId);
         }
 
-        // Merge newly uploaded docs into this conversation's active document context so follow-ups stay grounded
+        // Scope document context strictly to this conversation and current turn.
+        // If new file(s) are explicitly attached on this turn, prioritize them as the active
+        // document context so older unrelated files in the chat cannot hijack the summary.
         const prevDocEntry = conversationDocsRef.current.get(convId) ?? {
           fileIds: [],
           docs: [],
         };
-        const newDocs: DocumentContextItem[] = readyAttachments.map((a) => ({
-          filename: a.name,
-          file_type: (a.fileType || a.type || 'TXT').toUpperCase(),
-          content: (a.extractedText ?? '').slice(0, 32000),
-        }));
+        const newDocs: DocumentContextItem[] = readyAttachments
+          .map((a) => ({
+            filename: a.name,
+            file_type: (a.fileType || a.type || 'TXT').toUpperCase(),
+            content: (a.extractedText ?? '').trim().slice(0, 32000),
+          }))
+          .filter((d) => d.content.length > 0);
         const newFileIds: string[] = readyAttachments
           .map((a) => a.fileId)
           .filter((fid): fid is string => Boolean(fid));
 
-        const docByName = new Map<string, DocumentContextItem>();
-        for (const d of [...prevDocEntry.docs, ...newDocs]) {
-          docByName.set(d.filename, d);
-        }
-        const mergedDocs = Array.from(docByName.values()).slice(-5);
-        const mergedFileIds = Array.from(new Set([...prevDocEntry.fileIds, ...newFileIds])).slice(-5);
-        if (mergedDocs.length > 0 || mergedFileIds.length > 0) {
+        const mergedDocs: DocumentContextItem[] =
+          newDocs.length > 0 ? newDocs.slice(0, 5) : prevDocEntry.docs;
+        const mergedFileIds: string[] =
+          newDocs.length > 0 ? newFileIds.slice(0, 5) : prevDocEntry.fileIds;
+
+        if (newDocs.length > 0) {
           conversationDocsRef.current.set(convId, {
             fileIds: mergedFileIds,
             docs: mergedDocs,

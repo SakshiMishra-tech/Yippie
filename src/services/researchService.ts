@@ -1,4 +1,4 @@
-import { API_CONFIG } from './apiClient';
+import { buildApiUrl } from './apiClient';
 import type { ResearchDepth, ResearchReport } from '@/types';
 
 export interface RunResearchParams {
@@ -19,7 +19,7 @@ export async function runWebResearch({
   onProgress,
 }: RunResearchParams): Promise<ResearchReport> {
   const startTime = performance.now();
-  const endpoint = `${API_CONFIG.baseUrl}/research/search`;
+  const endpoint = buildApiUrl('/research/search');
   onProgress(25, 'Searching the web via Tavily…');
 
   let response: Response;
@@ -41,7 +41,7 @@ export async function runWebResearch({
     }
     const origin = typeof window !== 'undefined' ? window.location.origin : 'this origin';
     throw new Error(
-      `Unable to reach ${endpoint} from ${origin}. Verify FastAPI is running on port 8000 and allows CORS from ${origin}.`
+      `Unable to reach ${endpoint} from ${origin}. Verify the backend is running and allows CORS from ${origin}.`
     );
   }
 

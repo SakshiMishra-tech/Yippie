@@ -15,4 +15,4 @@ supabase: Client = create_client(
     SUPABASE_KEY
 )
 
-print("NEXORA AI: Supabase client initialized successfully!")
+print("Yippie: Supabase client initialized successfully!")

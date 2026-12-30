@@ -8,12 +8,46 @@ import type {
   ModelId,
 } from '@/types';
 
-const rawBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000').trim();
+const envApiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
+const fallbackDevUrl = import.meta.env.DEV ? 'http://localhost:8000' : '';
 
 export const API_CONFIG = {
-  baseUrl: rawBaseUrl.replace(/\/+$/, ''),
+  baseUrl: envApiBaseUrl || fallbackDevUrl,
   useMockAdapter: false,
 };
+
+/**
+ * Return the normalized production/dev backend base URL.
+ * Never falls back to localhost in production builds.
+ */
+export function getApiBaseUrl(): string {
+  const configured = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
+  const baseUrl = configured || (import.meta.env.DEV ? 'http://localhost:8000' : '');
+
+  if (!baseUrl) {
+    throw new Error(
+      'Backend API URL is not configured. Set VITE_API_BASE_URL in your Vercel environment variables (e.g. https://yippie-backend.onrender.com) and redeploy.'
+    );
+  }
+
+  if (typeof window !== 'undefined') {
+    const isLocalHost =
+      window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    if (!isLocalHost && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(baseUrl)) {
+      throw new Error(
+        `Invalid production backend URL (${baseUrl}). Set VITE_API_BASE_URL on Vercel to your deployed Render URL and trigger a fresh redeploy.`
+      );
+    }
+  }
+
+  return baseUrl;
+}
+
+export function buildApiUrl(path: string): string {
+  const base = getApiBaseUrl();
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  return `${base}${normalizedPath}`;
+}
 
 export interface SourceCitation {
   title: string;
@@ -61,7 +95,7 @@ function buildNetworkErrorMessage(endpointUrl: string, err: unknown): Error {
     rawMessage.toLowerCase().includes('load failed')
   ) {
     return new Error(
-      `Unable to reach the FastAPI backend at ${endpointUrl} from ${origin}. Verify FastAPI is running on port 8000 and allows CORS from ${origin}.`
+      `Unable to reach the FastAPI backend at ${endpointUrl} from ${origin}. Verify the backend is running and allows CORS from ${origin}.`
     );
   }
   return err instanceof Error ? err : new Error(rawMessage || 'Unexpected request error.');
@@ -132,6 +166,7 @@ export async function streamChatCompletion(params: StreamChatParams): Promise<vo
   const startTime = performance.now();
   const selectedAgent = AGENTS.find((a) => a.id === params.agentId) ?? AGENTS[0];
   const isResearch = params.agentId === 'research';
+  const apiBaseUrl = getApiBaseUrl();
   const attachedDocCount = Math.max(
     params.documentContext?.length ?? 0,
     params.fileIds?.length ?? 0
@@ -142,7 +177,7 @@ export async function streamChatCompletion(params: StreamChatParams): Promise<vo
         {
           id: 'step-search',
           label: 'Searching the web (Tavily)',
-          detail: `Calling ${API_CONFIG.baseUrl}/research/search`,
+          detail: `Calling ${apiBaseUrl}/research/search`,
           status: 'running',
           tool: 'Tavily Web Search',
         },
@@ -161,7 +196,7 @@ export async function streamChatCompletion(params: StreamChatParams): Promise<vo
           detail:
             attachedDocCount > 0
               ? `Calling /chat with ${attachedDocCount} attached document(s)`
-              : `Calling ${API_CONFIG.baseUrl}/chat (agent=${params.agentId})`,
+              : `Calling ${apiBaseUrl}/chat (agent=${params.agentId})`,
           status: 'running',
           tool: attachedDocCount > 0 ? 'Document Analyzer' : 'FastAPI Backend',
         },
@@ -197,7 +232,7 @@ export async function streamChatCompletion(params: StreamChatParams): Promise<vo
 
   if (isResearch) {
     // Research Agent uses dedicated POST /research/search -> summary + sources + memory + model
-    const endpoint = `${API_CONFIG.baseUrl}/research/search`;
+    const endpoint = buildApiUrl('/research/search');
     const data = await postJson(
       endpoint,
       {
@@ -220,8 +255,8 @@ export async function streamChatCompletion(params: StreamChatParams): Promise<vo
     realSources = normalizeSources(data.sources);
     webSearchUsed = Boolean(data.web_search_used);
   } else {
-    // General, Coding, Writing, and Data Analysis agents use POST /chat with { message, agent, model, history, file_ids, document_context }
-    const endpoint = `${API_CONFIG.baseUrl}/chat`;
+    // General, Coding, Writing, and Data Analysis agents use POST /chat with { message, agent, model, history, conversation_id, file_ids, document_context }
+    const endpoint = buildApiUrl('/chat');
     let authToken: string | undefined;
     if ((params.fileIds?.length ?? 0) > 0 && isSupabaseConfigured && supabase) {
       const {
@@ -229,6 +264,9 @@ export async function streamChatCompletion(params: StreamChatParams): Promise<vo
       } = await supabase.auth.getSession();
       authToken = session?.access_token;
     }
+    const cleanDocs = (params.documentContext ?? []).filter(
+      (d) => d.filename.trim().length > 0 && d.content.trim().length > 0
+    );
     const data = await postJson(
       endpoint,
       {
@@ -236,8 +274,9 @@ export async function streamChatCompletion(params: StreamChatParams): Promise<vo
         agent: params.agentId,
         model: params.modelId,
         history: params.history,
+        conversation_id: params.conversationId || undefined,
         file_ids: params.fileIds ?? [],
-        document_context: params.documentContext ?? [],
+        document_context: cleanDocs,
       },
       params.signal,
       authToken

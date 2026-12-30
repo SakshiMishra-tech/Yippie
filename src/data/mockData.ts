@@ -191,7 +191,7 @@ router = APIRouter(prefix="/api/v1/chat", tags=["chat"])
 class ChatStreamRequest(BaseModel):
     conversation_id: str | None = None
     agent_id: str = "general"
-    model_id: str = "nexora-v2-pro"
+    model_id: str = "yippie-v2-pro"
     message: str
 
 @router.post("/stream")

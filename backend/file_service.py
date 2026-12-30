@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 from typing import Any, TypedDict
 
-logger = logging.getLogger("nexora.files")
+logger = logging.getLogger("yippie.files")
 
 MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024  # 10 MB
 MAX_EXTRACTED_CHARS = 32000

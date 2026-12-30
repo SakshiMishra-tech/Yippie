@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowUp,
@@ -53,6 +53,17 @@ export function ChatInput({ onSend, placeholder }: ChatInputProps) {
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const prevConvIdRef = useRef<string | null>(activeConversationId);
+
+  // Clear pending unsent attachments when switching between different existing conversations
+  // so files attached in one chat can never leak into another chat.
+  useEffect(() => {
+    const prevId = prevConvIdRef.current;
+    prevConvIdRef.current = activeConversationId;
+    if (prevId !== null && prevId !== activeConversationId) {
+      setAttachments([]);
+    }
+  }, [activeConversationId]);
 
   const selectedModel = MODELS.find((m) => m.id === activeModelId) ?? MODELS[0];
   const selectedAgent = AGENTS.find((a) => a.id === activeAgentId) ?? AGENTS[0];

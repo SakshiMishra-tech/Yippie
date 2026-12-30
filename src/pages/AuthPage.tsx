@@ -290,7 +290,7 @@ export function AuthPage({ mode }: AuthPageProps) {
   };
 
   return (
-    <div className="flex h-[100dvh] w-full flex-col items-center justify-center overflow-y-auto px-4 py-8 nexora-ambient-bg text-[#F4F3EE]">
+    <div className="flex h-[100dvh] w-full flex-col items-center justify-center overflow-y-auto px-4 py-8 yippie-ambient-bg text-[#F4F3EE]">
       <div className="w-full max-w-[420px] animate-fade-in-up">
         {/* Brand header */}
         <div className="mb-8 flex flex-col items-center text-center">

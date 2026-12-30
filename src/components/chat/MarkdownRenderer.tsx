@@ -76,7 +76,7 @@ interface MarkdownRendererProps {
 
 export function MarkdownRenderer({ content }: MarkdownRendererProps) {
   return (
-    <div className="nexora-prose text-[13.5px] leading-relaxed">
+    <div className="yippie-prose text-[13.5px] leading-relaxed">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{

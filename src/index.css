@@ -268,7 +268,7 @@ html.light .focus-within\:border-white\/\[0\.22\]:focus-within {
 }
 
 /* Light-mode canvas backdrop & dot grid */
-html.light .nexora-ambient-bg {
+html.light .yippie-ambient-bg {
   background: var(--bg-canvas) !important;
 }
 html.light .bg-canvas-grid {
@@ -287,35 +287,35 @@ html.light ::-webkit-scrollbar-thumb:hover {
 }
 
 /* Light-mode markdown & code block readability */
-html.light .nexora-prose h1,
-html.light .nexora-prose h2,
-html.light .nexora-prose h3,
-html.light .nexora-prose h4,
-html.light .nexora-prose strong {
+html.light .yippie-prose h1,
+html.light .yippie-prose h2,
+html.light .yippie-prose h3,
+html.light .yippie-prose h4,
+html.light .yippie-prose strong {
   color: #111113;
 }
-html.light .nexora-prose p,
-html.light .nexora-prose ul,
-html.light .nexora-prose ol,
-html.light .nexora-prose td {
+html.light .yippie-prose p,
+html.light .yippie-prose ul,
+html.light .yippie-prose ol,
+html.light .yippie-prose td {
   color: #2f2f35;
 }
-html.light .nexora-prose th {
+html.light .yippie-prose th {
   color: #111113;
   background: rgba(17, 17, 19, 0.04);
   border-color: rgba(17, 17, 19, 0.1);
 }
-html.light .nexora-prose td {
+html.light .yippie-prose td {
   border-color: rgba(17, 17, 19, 0.07);
 }
-html.light .nexora-prose table {
+html.light .yippie-prose table {
   border-color: rgba(17, 17, 19, 0.1);
 }
-html.light .nexora-prose blockquote {
+html.light .yippie-prose blockquote {
   color: #4a4a50;
   background: rgba(235, 180, 59, 0.08);
 }
-html.light .nexora-prose a {
+html.light .yippie-prose a {
   color: #111113;
 }
 html.light .hljs {
@@ -425,7 +425,7 @@ body,
 }
 
 /* Classic matte studio backdrop */
-.nexora-ambient-bg {
+.yippie-ambient-bg {
   background:
     radial-gradient(50% 35% at 50% 0%, rgba(255, 255, 255, 0.03), transparent 70%),
     var(--bg-canvas);
@@ -517,10 +517,10 @@ body,
 }
 
 /* Classic editorial markdown prose */
-.nexora-prose h1,
-.nexora-prose h2,
-.nexora-prose h3,
-.nexora-prose h4 {
+.yippie-prose h1,
+.yippie-prose h2,
+.yippie-prose h3,
+.yippie-prose h4 {
   font-family: var(--font-display);
   color: #f4f3ee;
   font-weight: 600;
@@ -528,41 +528,41 @@ body,
   margin-top: 1.25em;
   margin-bottom: 0.45em;
 }
-.nexora-prose h1:first-child,
-.nexora-prose h2:first-child,
-.nexora-prose h3:first-child {
+.yippie-prose h1:first-child,
+.yippie-prose h2:first-child,
+.yippie-prose h3:first-child {
   margin-top: 0;
 }
-.nexora-prose h1 { font-size: 1.2rem; }
-.nexora-prose h2 { font-size: 1.06rem; }
-.nexora-prose h3 { font-size: 0.95rem; }
-.nexora-prose p {
+.yippie-prose h1 { font-size: 1.2rem; }
+.yippie-prose h2 { font-size: 1.06rem; }
+.yippie-prose h3 { font-size: 0.95rem; }
+.yippie-prose p {
   margin: 0.6em 0;
   line-height: 1.68;
   color: #d4d4d8;
 }
-.nexora-prose p:first-child { margin-top: 0; }
-.nexora-prose p:last-child { margin-bottom: 0; }
-.nexora-prose ul,
-.nexora-prose ol {
+.yippie-prose p:first-child { margin-top: 0; }
+.yippie-prose p:last-child { margin-bottom: 0; }
+.yippie-prose ul,
+.yippie-prose ol {
   margin: 0.6em 0;
   padding-left: 1.35rem;
   color: #d4d4d8;
 }
-.nexora-prose ul { list-style-type: disc; }
-.nexora-prose ol { list-style-type: decimal; }
-.nexora-prose li {
+.yippie-prose ul { list-style-type: disc; }
+.yippie-prose ol { list-style-type: decimal; }
+.yippie-prose li {
   margin: 0.3em 0;
   line-height: 1.62;
 }
-.nexora-prose li::marker {
+.yippie-prose li::marker {
   color: #ebb43b;
 }
-.nexora-prose strong {
+.yippie-prose strong {
   color: #f4f3ee;
   font-weight: 600;
 }
-.nexora-prose blockquote {
+.yippie-prose blockquote {
   border-left: 2px solid #ebb43b;
   padding: 0.35rem 0 0.35rem 0.9rem;
   margin: 0.75rem 0;
@@ -570,7 +570,7 @@ body,
   background: rgba(235, 180, 59, 0.04);
   border-radius: 0 0.375rem 0.375rem 0;
 }
-.nexora-prose table {
+.yippie-prose table {
   width: 100%;
   border-collapse: collapse;
   margin: 0.85rem 0;
@@ -581,7 +581,7 @@ body,
   display: block;
   overflow-x: auto;
 }
-.nexora-prose th {
+.yippie-prose th {
   background: rgba(255, 255, 255, 0.035);
   text-align: left;
   padding: 0.55rem 0.75rem;
@@ -589,26 +589,26 @@ body,
   color: #f4f3ee;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
-.nexora-prose td {
+.yippie-prose td {
   padding: 0.5rem 0.75rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
   color: #d4d4d8;
 }
-.nexora-prose tr:last-child td {
+.yippie-prose tr:last-child td {
   border-bottom: none;
 }
-.nexora-prose hr {
+.yippie-prose hr {
   border: none;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   margin: 1rem 0;
 }
-.nexora-prose a {
+.yippie-prose a {
   color: #f4f3ee;
   text-decoration: underline;
   text-decoration-color: rgba(235, 180, 59, 0.6);
   text-underline-offset: 3px;
 }
-.nexora-prose a:hover {
+.yippie-prose a:hover {
   color: #ebb43b;
 }
 

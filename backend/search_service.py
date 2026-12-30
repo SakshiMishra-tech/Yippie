@@ -6,7 +6,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-logger = logging.getLogger("nexora.search")
+logger = logging.getLogger("yippie.search")
 
 TAVILY_API_URL = "https://api.tavily.com/search"
 DEFAULT_SEARCH_TIMEOUT_SECONDS = 12.0

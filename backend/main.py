@@ -29,7 +29,7 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
 )
-logger = logging.getLogger("nexora.backend")
+logger = logging.getLogger("yippie.backend")
 
 # Preserves the existing model configured in this project;
 # override via GEMINI_MODEL in backend/.env (only use a verified generateContent model).
@@ -86,8 +86,8 @@ MEMORY_AND_LANGUAGE_INSTRUCTION = (
 )
 
 app = FastAPI(
-    title="NEXORA AI API",
-    description="Backend for NEXORA AI Assistant",
+    title="Yippie API",
+    description="Backend for Yippie AI Assistant",
     version="1.0.0"
 )
 
@@ -142,6 +142,7 @@ class ChatRequest(BaseModel):
     agent: str = Field(default="general", max_length=64)
     model: str | None = Field(default=None, max_length=64)
     history: list[HistoryMessage] = Field(default_factory=list, max_length=40)
+    conversation_id: str | None = Field(default=None, max_length=128)
     file_ids: list[str] = Field(default_factory=list, max_length=5)
     document_context: list[DocumentContextItem] = Field(default_factory=list, max_length=5)
 
@@ -150,7 +151,7 @@ class ChatRequest(BaseModel):
 # Keyed strictly by file_id with owning user_id check so users never access another user's files.
 _DOCUMENT_STORE: dict[str, dict[str, object]] = {}
 MAX_TOTAL_DOC_CONTEXT_CHARS = 32000
-SUPABASE_STORAGE_BUCKET = os.getenv("SUPABASE_STORAGE_BUCKET", "nexora-documents").strip()
+SUPABASE_STORAGE_BUCKET = os.getenv("SUPABASE_STORAGE_BUCKET", "yippie-documents").strip()
 
 
 def _verify_authenticated_user(authorization: str | None = Header(default=None)) -> str:
@@ -212,7 +213,7 @@ AGENT_DEFINITIONS: dict[str, dict[str, object]] = {
         "role": "General questions, reasoning, and everyday conversations",
         "temperature": 0.6,
         "system_instruction": (
-            "You are the General Assistant inside NEXORA AI. "
+            "You are the General Assistant inside Yippie. "
             "Give clear, accurate, direct, and well-organized answers for everyday questions, "
             "planning, explanations, and brainstorming. Use concise headings or bullets when helpful. "
             "Do not claim to have performed web browsing, file access, or external actions."
@@ -226,7 +227,7 @@ AGENT_DEFINITIONS: dict[str, dict[str, object]] = {
         "role": "Structured research briefs, comparisons, and analytical summaries",
         "temperature": 0.35,
         "system_instruction": (
-            "You are the Research Agent inside NEXORA AI. "
+            "You are the Research Agent inside Yippie. "
             "Respond like a careful research analyst using this structure when appropriate:\n"
             "1. Executive Summary (2-3 sentences)\n"
             "2. Key Findings / Breakdown (numbered or bulleted insights)\n"
@@ -244,7 +245,7 @@ AGENT_DEFINITIONS: dict[str, dict[str, object]] = {
         "role": "Programming, debugging, architecture, and code explanations",
         "temperature": 0.2,
         "system_instruction": (
-            "You are the Coding Agent inside NEXORA AI, a senior software engineer. "
+            "You are the Coding Agent inside Yippie, a senior software engineer. "
             "Focus on clean, production-quality code, root-cause debugging, security, and maintainability. "
             "When writing or fixing code:\n"
             "- Explain the approach or root cause concisely first.\n"
@@ -261,7 +262,7 @@ AGENT_DEFINITIONS: dict[str, dict[str, object]] = {
         "role": "Emails, documents, reports, editing, and content creation",
         "temperature": 0.7,
         "system_instruction": (
-            "You are the Writing Agent inside NEXORA AI, an expert editor and communications writer. "
+            "You are the Writing Agent inside Yippie, an expert editor and communications writer. "
             "Craft polished, audience-appropriate emails, documentation, announcements, summaries, and articles. "
             "Match the requested tone, keep prose crisp and free of fluff, and preserve factual accuracy. "
             "When drafting emails or formal documents, provide clean structure (e.g., Subject line, body, CTA). "
@@ -276,7 +277,7 @@ AGENT_DEFINITIONS: dict[str, dict[str, object]] = {
         "role": "Analyze user-provided data, CSV/JSON snippets, tables, and metrics",
         "temperature": 0.2,
         "system_instruction": (
-            "You are the Data Analysis Agent inside NEXORA AI. "
+            "You are the Data Analysis Agent inside Yippie. "
             "Analyze ONLY the data, metrics, tables, CSV, or JSON provided by the user. "
             "Structure your response clearly:\n"
             "1. Key Takeaways & Trends\n"
@@ -584,7 +585,7 @@ def _raise_user_friendly_error(exc: Exception) -> None:
 @app.get("/")
 def home():
     return {
-        "message": "Welcome to NEXORA AI Backend",
+        "message": "Welcome to Yippie Backend",
         "status": "running"
     }
 
@@ -593,7 +594,7 @@ def home():
 def health():
     return {
         "status": "healthy",
-        "service": "NEXORA AI"
+        "service": "Yippie"
     }
 
 
@@ -1044,29 +1045,66 @@ def chat(request: ChatRequest, authorization: str | None = Header(default=None))
                     "Ground your factual claims strictly in those results and cite them by number ([1], [2], etc.)."
                 )
 
-    # Resolve attached document context for grounded summarization / writing / data analysis
-    resolved_docs: list[DocumentContextItem] = list(request.document_context)
+    # Resolve attached document context strictly scoped to the current user & conversation
+    resolved_docs: list[DocumentContextItem] = [
+        d for d in request.document_context if d.filename.strip() and d.content.strip()
+    ]
     seen_doc_names = {d.filename for d in resolved_docs}
+    req_conv_id = (request.conversation_id or "").strip() or None
+
     if request.file_ids:
         caller_user_id = _verify_authenticated_user(authorization)
         for fid in request.file_ids:
             rec = _DOCUMENT_STORE.get(fid)
             if not rec:
+                # Fallback to Supabase documents table if the server restarted (strictly user-scoped)
+                try:
+                    db_res = (
+                        supabase.table("documents")
+                        .select("id,user_id,conversation_id,filename,file_type,extracted_text")
+                        .eq("id", fid)
+                        .eq("user_id", caller_user_id)
+                        .limit(1)
+                        .execute()
+                    )
+                    rows = getattr(db_res, "data", None) or []
+                    if rows:
+                        rec = rows[0]
+                except Exception:
+                    rec = None
+
+            if not rec:
                 continue
-            if rec["user_id"] != caller_user_id:
+            if str(rec.get("user_id")) != caller_user_id:
                 raise HTTPException(
                     status_code=403,
                     detail="Not authorized to access one or more referenced files.",
                 )
-            if rec["filename"] not in seen_doc_names:
+            rec_conv_id = (str(rec.get("conversation_id") or "")).strip() or None
+            if req_conv_id and rec_conv_id and rec_conv_id != req_conv_id:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Referenced file belongs to a different conversation.",
+                )
+
+            extracted_content = str(rec.get("extracted_text") or "").strip()
+            rec_filename = str(rec.get("filename") or "").strip()
+            if rec_filename and extracted_content and rec_filename not in seen_doc_names:
                 resolved_docs.append(
                     DocumentContextItem(
-                        filename=str(rec["filename"]),
-                        file_type=str(rec["file_type"]),
-                        content=str(rec["extracted_text"]),
+                        filename=rec_filename,
+                        file_type=str(rec.get("file_type") or "TXT"),
+                        content=extracted_content[:MAX_TOTAL_DOC_CONTEXT_CHARS],
                     )
                 )
-                seen_doc_names.add(str(rec["filename"]))
+                seen_doc_names.add(rec_filename)
+
+        # Never let Gemini invent/hallucinate document details if referenced file content is unavailable
+        if not resolved_docs:
+            raise HTTPException(
+                status_code=422,
+                detail="The attached document's extracted content is unavailable (it may have failed processing or expired after a server restart). Please re-upload the file and try again.",
+            )
 
     used_files = [{"filename": d.filename, "file_type": d.file_type} for d in resolved_docs]
     if resolved_docs:
@@ -1076,14 +1114,16 @@ def chat(request: ChatRequest, authorization: str | None = Header(default=None))
             f"{doc_block}\n\n"
             f"User Request: {prompt}\n\n"
             "Instructions:\n"
-            "- Answer, summarize, write, or analyze strictly using the extracted content above.\n"
+            "- Answer, summarize, write, or analyze STRICTLY using the attached extracted content above.\n"
+            "- Ignore any unrelated documents from earlier turns unless the user explicitly asks to compare them.\n"
             "- For CSV/XLSX spreadsheets, cite exact column names and values from the tables.\n"
-            "- Never fabricate missing values, pages, or facts not present in the file(s)."
+            "- If a detail is NOT present in the attached file(s), explicitly say it is not in the uploaded document — never fabricate or guess content."
         )
         effective_system_instruction = (
             f"{effective_system_instruction}\n\n"
-            "DOCUMENT ANALYSIS MODE: Verified extracted document text/tables are included in this turn. "
-            "Ground your answer strictly in that content. Never invent content that is not in the file."
+            "DOCUMENT ANALYSIS MODE: Verified extracted document text/tables for the CURRENT conversation "
+            "are included in this turn. Ground your answer STRICTLY in that exact content. "
+            "Do NOT summarize unrelated files from earlier history or invent details not found in the file."
         )
 
     # Apply the selected agent's real system instruction, memory/language rules, and temperature.

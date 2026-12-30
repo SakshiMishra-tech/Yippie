@@ -12,7 +12,7 @@
 
 ## Overview
 
-**Yippie** (formerly titled NEXORA AI during initial scaffolding) is a full-stack Agentic AI workspace featuring a clean obsidian dark theme (with full high-contrast light mode and responsive mobile/tablet layouts), live multi-agent orchestration, web-grounded research with clickable citations, real document extraction and Q&A, persistent Supabase chat history, and email-link authentication.
+**Yippie** is a full-stack Agentic AI workspace featuring a clean obsidian dark theme (with full high-contrast light mode and responsive mobile/tablet layouts), live multi-agent orchestration, web-grounded research with clickable citations, real document extraction and Q&A, persistent Supabase chat history, and email-link authentication.
 
 ---
 
@@ -154,7 +154,7 @@ GEMINI_MODEL=gemini-3.5-flash-lite
 GEMINI_TIMEOUT_SECONDS=25
 SUPABASE_URL=https://your-project-ref.supabase.co
 SUPABASE_KEY=your-supabase-anon-key
-SUPABASE_STORAGE_BUCKET=nexora-documents
+SUPABASE_STORAGE_BUCKET=yippie-documents
 TAVILY_API_KEY=your-tavily-api-key
 ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 ```
@@ -220,7 +220,7 @@ create policy "Users manage own documents"
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 ```
-4. *(Optional)* In **Supabase → Storage**, create a **private** bucket named `nexora-documents` for durable uploaded file storage.
+4. *(Optional)* In **Supabase → Storage**, create a **private** bucket named `yippie-documents` for durable uploaded file storage.
 
 ### 5. Run Locally
 **Terminal 1 — FastAPI Backend**

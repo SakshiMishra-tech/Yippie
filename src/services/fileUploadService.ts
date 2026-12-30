@@ -1,4 +1,4 @@
-import { API_CONFIG } from './apiClient';
+import { buildApiUrl } from './apiClient';
 import { getSupabaseClient } from '@/lib/supabase';
 
 export const ACCEPTED_EXTENSIONS = ['.pdf', '.docx', '.txt', '.csv', '.xlsx'] as const;
@@ -78,7 +78,7 @@ export async function uploadFileWithProgress(params: {
   onProgress: (percent: number, stage: 'uploading' | 'processing') => void;
 }): Promise<UploadFileResponse> {
   const token = await getAccessToken();
-  const endpoint = `${API_CONFIG.baseUrl}/files/upload`;
+  const endpoint = buildApiUrl('/files/upload');
 
   const formData = new FormData();
   formData.append('file', params.file);
@@ -147,9 +147,31 @@ export async function uploadFileWithProgress(params: {
   });
 }
 
+export async function listUploadedFiles(conversationId?: string): Promise<UploadedFileRecord[]> {
+  const token = await getAccessToken();
+  const query = conversationId
+    ? `?conversation_id=${encodeURIComponent(conversationId)}`
+    : '';
+  const endpoint = buildApiUrl(`/files${query}`);
+  const response = await fetch(endpoint, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(
+      typeof data?.detail === 'string' ? data.detail : `Failed to list files (HTTP ${response.status}).`
+    );
+  }
+  const body = (await response.json()) as { files?: UploadedFileRecord[] };
+  return Array.isArray(body.files) ? body.files : [];
+}
+
 export async function deleteUploadedFile(fileId: string): Promise<void> {
   const token = await getAccessToken();
-  const endpoint = `${API_CONFIG.baseUrl}/files/${encodeURIComponent(fileId)}`;
+  const endpoint = buildApiUrl(`/files/${encodeURIComponent(fileId)}`);
   const response = await fetch(endpoint, {
     method: 'DELETE',
     headers: {
