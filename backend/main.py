@@ -92,7 +92,7 @@ app = FastAPI(
 )
 
 def _get_allowed_origins() -> list[str]:
-    """Build CORS allow-list from ALLOWED_ORIGINS, optional FRONTEND_URL, and local dev defaults."""
+    """Build CORS allow-list from CORS_ORIGINS (or ALLOWED_ORIGINS/FRONTEND_URL) and safe local defaults."""
     defaults = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",
@@ -101,14 +101,15 @@ def _get_allowed_origins() -> list[str]:
         "http://localhost:8080",
         "http://127.0.0.1:8080",
     ]
+    cors_origins = os.getenv("CORS_ORIGINS", "")
     raw_origins = os.getenv("ALLOWED_ORIGINS", "")
     frontend_url = os.getenv("FRONTEND_URL", "")
     configured = [
         origin.strip().rstrip("/")
-        for origin in f"{raw_origins},{frontend_url}".split(",")
-        if origin.strip()
+        for origin in f"{cors_origins},{raw_origins},{frontend_url}".split(",")
+        if origin.strip() and origin.strip() != "*"
     ]
-    # Deduplicate while preserving order
+    # Deduplicate while preserving order; wildcard "*" is intentionally rejected
     return list(dict.fromkeys([*defaults, *configured]))
 
 
