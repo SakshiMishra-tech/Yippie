@@ -1,0 +1,72 @@
+# =========================
+# Environment & Secrets
+# =========================
+.env
+.ENV
+.env.*
+*.env
+!.env.example
+!backend/.env.example
+
+# =========================
+# Dependencies
+# =========================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# =========================
+# Python / Virtual Environments
+# =========================
+venv/
+.venv/
+env/
+ENV/
+backend/venv/
+backend/.venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# =========================
+# Builds & Caches
+# =========================
+dist/
+dist-ssr/
+build/
+*.tsbuildinfo
+.cache/
+.vite/
+coverage/
+tmp/
+temp/
+
+# =========================
+# Credentials & Keys
+# =========================
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+service-account*.json
+credentials.json
+
+# =========================
+# IDE & OS
+# =========================
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+*~

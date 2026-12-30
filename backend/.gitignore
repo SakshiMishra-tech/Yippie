@@ -1,0 +1,29 @@
+# Environment & Secrets
+.env
+.ENV
+.env.*
+*.env
+!.env.example
+
+# Virtual Environments
+venv/
+.venv/
+env/
+ENV/
+
+# Python Cache & Artifacts
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Logs & Temp
+*.log
+tmp/
+temp/
+.DS_Store
+Thumbs.db
